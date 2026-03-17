@@ -36,15 +36,21 @@ def processar_texto(texto):
     cidades_abaixo = []
     gestores_set = set()
 
-    for cidade, gestores in cidade_responsavel.items():
-        match = re.search(rf"📍\s*{re.escape(cidade)}.*?(\d+)%", texto, re.IGNORECASE)
+    # 🔥 PEGA BLOCOS COMPLETOS DE CADA CIDADE
+    blocos = re.findall(r"📍\s*(.*?)\n(.*?)(?=\n📍|\Z)", texto, re.DOTALL)
 
-        if match:
-            valor = int(match.group(1))
+    for cidade, bloco in blocos:
+        cidade = cidade.strip()
 
-            if valor < LIMITE:
-                cidades_abaixo.append((cidade, valor))
-                gestores_set.update(gestores)
+        if cidade in cidade_responsavel:
+            match = re.search(r"(\d+)%", bloco)
+
+            if match:
+                valor = int(match.group(1))
+
+                if valor < LIMITE:
+                    cidades_abaixo.append((cidade, valor))
+                    gestores_set.update(cidade_responsavel[cidade])
 
     if not cidades_abaixo:
         return None
