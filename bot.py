@@ -2,9 +2,9 @@ import requests
 import time
 import re
 
-TOKEN = "7758982624:AAEBM8k_-cNlmLziLbbzfw80mFYU0kZD2Wc"
+TOKEN = "7758982624:AAEE8Vr5-YfYSVz-fPbUln9wQmOy1rin5SQ"
 
-LIMITE = 95  # nova meta
+LIMITE = 95
 
 cidade_responsavel = {
     "Itajai": ["@Andrei_Valerievich", "@sokolov_br"],
@@ -54,21 +54,21 @@ def processar_texto(texto):
     cidades_texto = "\n".join([f"📍 {cidade} — {valor}%" for cidade, valor in cidades_abaixo])
     gestores_texto = " ".join(sorted(gestores_set))
 
-    mensagem = f"""📊 Desempenho abaixo do esperado (<{LIMITE}%)
+    mensagem = f"""🚨 Alerta crítico de desempenho (<{LIMITE}%)
 
-As seguintes cidades estão com indicador abaixo da meta:
+As cidades abaixo estão operando fora do nível esperado:
 
 {cidades_texto}
 
 👥 Responsáveis:
 {gestores_texto}
 
-⚠️ Solicitamos um breve feedback sobre os desvios:
-- O que ocorreu?
-- Ação corretiva já aplicada?
-- Previsão de normalização?
+❗ É obrigatório retorno imediato com:
+• Causa do desvio  
+• Ação corretiva em andamento  
+• Prazo exato de normalização  
 
-⏱️ Prioridade: alta
+⏱️ Prioridade máxima.
 """
 
     return mensagem
@@ -77,25 +77,31 @@ def rodar_bot():
     ultimo_update_id = None
 
     while True:
-        url = f"https://api.telegram.org/bot{TOKEN}/getUpdates"
+        try:
+            url = f"https://api.telegram.org/bot{TOKEN}/getUpdates"
 
-        if ultimo_update_id is not None:
-            url += f"?offset={ultimo_update_id + 1}"
+            if ultimo_update_id is not None:
+                url += f"?offset={ultimo_update_id + 1}"
 
-        r = requests.get(url).json()
+            r = requests.get(url).json()
 
-        for update in r["result"]:
-            ultimo_update_id = update["update_id"]
+            for update in r.get("result", []):
+                ultimo_update_id = update["update_id"]
 
-            if "message" in update:
-                chat_id = update["message"]["chat"]["id"]
-                texto = update["message"].get("text", "")
+                if "message" in update:
+                    chat_id = update["message"]["chat"]["id"]
+                    texto = update["message"].get("text", "")
 
-                resposta = processar_texto(texto)
+                    resposta = processar_texto(texto)
 
-                if resposta:
-                    enviar_mensagem(chat_id, resposta)
+                    if resposta:
+                        enviar_mensagem(chat_id, resposta)
 
-        time.sleep(5)
+            time.sleep(5)
 
-rodar_bot()
+        except Exception as e:
+            print("ERRO:", e)
+            time.sleep(5)
+
+if __name__ == "__main__":
+    rodar_bot()
